@@ -12,7 +12,8 @@ export enum GameStatus {
   PLAYING = 'playing',
   WON = 'won',
   LOST = 'lost',
-  RESULTS = 'results'
+  RESULTS = 'results',
+  SETTINGS = 'settings'
 }
 
 export enum Difficulty {

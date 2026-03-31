@@ -21,7 +21,7 @@ import Narrative from './components/Narrative';
 import Keyboard from './components/Keyboard';
 import PowerBar from './components/PowerBar';
 import Hangman from './components/Hangman';
-import { LogOut, LogIn, RefreshCw, Trophy, Skull, Sparkles, Brain, Sword, BookOpen, ChevronLeft, Info, Users, Plus, Play, Mail, Lock } from 'lucide-react';
+import { LogOut, LogIn, RefreshCw, Trophy, Skull, Sparkles, Brain, Sword, BookOpen, ChevronLeft, Info, Users, Plus, Play, Mail, Lock, Settings } from 'lucide-react';
 
 const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY || '' });
 
@@ -50,6 +50,12 @@ export default function App() {
   const [loginPass, setLoginPass] = useState('');
   const [isSignUp, setIsSignUp] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
+  const [settings, setSettings] = useState({
+    difficulty: Difficulty.MEDIUM,
+    soundEnabled: true,
+    showNarrative: true,
+    language: 'es'
+  });
 
   // Auth Listener
   useEffect(() => {
@@ -78,8 +84,11 @@ export default function App() {
   const generateRandomWord = async () => {
     if (!process.env.GEMINI_API_KEY) return { word: 'ERROR', hint: 'API Key missing' };
     try {
+      const difficultyText = settings.difficulty === Difficulty.EASY ? 'fácil' : settings.difficulty === Difficulty.HARD ? 'difícil' : 'media';
+      const languageText = settings.language === 'en' ? 'English' : 'español';
+      
       const prompt = `Genera una palabra aleatoria para un juego de ahorcado y una pista misteriosa. 
-      La palabra debe ser en español, de entre 5 y 10 letras, sustantivo común.
+      La palabra debe ser en ${languageText}, de dificultad ${difficultyText}, sustantivo común.
       Responde SOLO en formato JSON: {"word": "PALABRA", "hint": "Pista poética"}`;
       
       const response = await ai.models.generateContent({
@@ -222,17 +231,18 @@ export default function App() {
 
   // AI Narration
   const generateNarrative = async (gameState: GameState, event: string) => {
-    if (!process.env.GEMINI_API_KEY) return;
+    if (!process.env.GEMINI_API_KEY || !settings.showNarrative) return;
     setIsLoadingNarrative(true);
     try {
       const scenario = SCENARIOS.find(s => s.id === gameState.scenarioId);
+      const languageText = settings.language === 'en' ? 'English' : 'español';
       const prompt = `
         Eres el Narrador de "Ahorcado Evolutivo". El escenario muestra ${scenario?.description}.
         La palabra tiene ${gameState.word.length} letras. 
         Estado: "${gameState.word.split('').map((l, i) => gameState.revealed[i] ? l : '_').join(' ')}". 
         Errores: ${gameState.errors}/${gameState.maxErrors}.
         Evento: ${event}.
-        Escribe UNA oración poética (máx. 20 palabras) sobre el mundo en español. No expliques el juego.
+        Escribe UNA oración poética (máx. 20 palabras) sobre el mundo en ${languageText}. No expliques el juego.
       `;
 
       const response = await ai.models.generateContent({
@@ -307,13 +317,14 @@ export default function App() {
   };
 
   const handleGameOver = async (finalState: GameState) => {
-    if (!process.env.GEMINI_API_KEY) return;
+    if (!process.env.GEMINI_API_KEY || !settings.showNarrative) return;
     setIsLoadingNarrative(true);
     try {
+      const languageText = settings.language === 'en' ? 'English' : 'español';
       const prompt = `
         El jugador ${finalState.status === GameStatus.WON ? 'GANÓ' : 'PERDIÓ'}. La palabra era "${finalState.word}".
         Cometió ${finalState.errors} errores de ${finalState.maxErrors} permitidos.
-        Escribe UN párrafo final poético en español (2-3 oraciones, máx. 40 palabras) sobre el destino del recuerdo.
+        Escribe UN párrafo final poético en ${languageText} (2-3 oraciones, máx. 40 palabras) sobre el destino del recuerdo.
       `;
       const response = await ai.models.generateContent({
         model: 'gemini-3-flash-preview',
@@ -376,10 +387,11 @@ export default function App() {
     } else if (powerId === 'hint') {
       setIsLoadingNarrative(true);
       try {
+        const languageText = settings.language === 'en' ? 'English' : 'español';
         const prompt = `
           Eres el oráculo de "Ahorcado Evolutivo". La palabra es "${game.word}".
           Pista original: "${game.hint}"
-          Da UNA pista adicional, diferente, poética y misteriosa en español (máx. 15 palabras).
+          Da UNA pista adicional, diferente, poética y misteriosa en ${languageText} (máx. 15 palabras).
           No menciones la palabra.
         `;
         const response = await ai.models.generateContent({
@@ -626,8 +638,103 @@ export default function App() {
                 >
                   <Info size={18} /> MANUAL DE JUEGO
                 </button>
+                <button 
+                  onClick={() => setStatus(GameStatus.SETTINGS)}
+                  className="w-80 py-4 border border-white/10 bg-white/5 hover:bg-white/10 text-gray-400 text-[11px] font-bold tracking-[0.4em] rounded-2xl transition-all flex items-center justify-center gap-3 uppercase"
+                >
+                  <Settings size={18} /> CONFIGURACIONES
+                </button>
               </div>
             </motion.div>
+          </motion.div>
+        )}
+
+        {status === GameStatus.SETTINGS && (
+          <motion.div 
+            key="settings"
+            initial={{ opacity: 0, x: 100 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: -100 }}
+            className="min-h-screen flex flex-col items-center justify-center px-6 pt-20"
+          >
+            <div className="max-w-md w-full bg-white/5 p-10 rounded-3xl border border-white/10 backdrop-blur-xl">
+              <h2 className="text-3xl font-serif text-gold mb-12 tracking-[0.3em] uppercase text-center">Configuraciones</h2>
+              
+              <div className="space-y-8">
+                <div className="flex items-center justify-between">
+                  <div className="flex flex-col">
+                    <span className="text-sm font-bold text-white">Dificultad</span>
+                    <span className="text-[10px] text-gray-500 uppercase tracking-widest">Nivel de desafío</span>
+                  </div>
+                  <select 
+                    value={settings.difficulty}
+                    onChange={(e) => setSettings({...settings, difficulty: e.target.value as Difficulty})}
+                    className="bg-black/40 border border-white/10 rounded-lg px-4 py-2 text-xs text-accent outline-none focus:border-accent"
+                  >
+                    <option value={Difficulty.EASY}>Fácil</option>
+                    <option value={Difficulty.MEDIUM}>Medio</option>
+                    <option value={Difficulty.HARD}>Difícil</option>
+                  </select>
+                </div>
+
+                <div className="flex items-center justify-between">
+                  <div className="flex flex-col">
+                    <span className="text-sm font-bold text-white">Narrativa IA</span>
+                    <span className="text-[10px] text-gray-500 uppercase tracking-widest">Relatos generativos</span>
+                  </div>
+                  <button 
+                    onClick={() => setSettings({...settings, showNarrative: !settings.showNarrative})}
+                    className={`w-12 h-6 rounded-full transition-colors relative ${settings.showNarrative ? 'bg-accent' : 'bg-white/10'}`}
+                  >
+                    <motion.div 
+                      animate={{ x: settings.showNarrative ? 24 : 4 }}
+                      className="absolute top-1 w-4 h-4 bg-white rounded-full shadow-sm"
+                    />
+                  </button>
+                </div>
+
+                <div className="flex items-center justify-between">
+                  <div className="flex flex-col">
+                    <span className="text-sm font-bold text-white">Sonido</span>
+                    <span className="text-[10px] text-gray-500 uppercase tracking-widest">Efectos ambientales</span>
+                  </div>
+                  <button 
+                    onClick={() => setSettings({...settings, soundEnabled: !settings.soundEnabled})}
+                    className={`w-12 h-6 rounded-full transition-colors relative ${settings.soundEnabled ? 'bg-accent' : 'bg-white/10'}`}
+                  >
+                    <motion.div 
+                      animate={{ x: settings.soundEnabled ? 24 : 4 }}
+                      className="absolute top-1 w-4 h-4 bg-white rounded-full shadow-sm"
+                    />
+                  </button>
+                </div>
+
+                <div className="flex items-center justify-between">
+                  <div className="flex flex-col">
+                    <span className="text-sm font-bold text-white">Idioma</span>
+                    <span className="text-[10px] text-gray-500 uppercase tracking-widest">Interfaz y pistas</span>
+                  </div>
+                  <div className="flex gap-2">
+                    {['es', 'en'].map(lang => (
+                      <button
+                        key={lang}
+                        onClick={() => setSettings({...settings, language: lang})}
+                        className={`px-3 py-1 rounded-md text-[10px] font-bold uppercase transition-all ${settings.language === lang ? 'bg-accent text-white' : 'bg-white/5 text-gray-500'}`}
+                      >
+                        {lang}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              <button 
+                onClick={() => setStatus(GameStatus.IDLE)}
+                className="w-full mt-12 py-4 bg-white/5 border border-white/10 text-white font-bold rounded-xl hover:bg-white/10 transition-all uppercase tracking-widest text-xs"
+              >
+                Guardar y Volver
+              </button>
+            </div>
           </motion.div>
         )}
 
@@ -943,7 +1050,7 @@ export default function App() {
                   </div>
                 </div>
                 
-                <Narrative text={game.lastNarrative || ''} isLoading={isLoadingNarrative} />
+                {settings.showNarrative && <Narrative text={game.lastNarrative || ''} isLoading={isLoadingNarrative} />}
                 
                 <div className="flex justify-center flex-wrap gap-3 py-6">
                   {game.word.split('').map((letter, i) => (
