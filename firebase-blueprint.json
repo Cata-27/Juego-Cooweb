@@ -1,0 +1,59 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "User profile information",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "Unique identifier for the user" },
+        "displayName": { "type": "string", "description": "User's display name" },
+        "email": { "type": "string", "format": "email", "description": "User's email address" },
+        "photoURL": { "type": "string", "format": "uri", "description": "URL to the user's profile photo" },
+        "role": { "type": "string", "enum": ["admin", "user"], "description": "User's role in the application" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "When the user profile was created" }
+      },
+      "required": ["uid", "email"]
+    },
+    "Room": {
+      "title": "Room",
+      "description": "A game room where players join",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Unique identifier for the room" },
+        "name": { "type": "string", "description": "Name of the room" },
+        "hostId": { "type": "string", "description": "UID of the user who created the room" },
+        "players": { "type": "array", "items": { "type": "string" }, "description": "List of player UIDs in the room" },
+        "status": { "type": "string", "enum": ["waiting", "playing", "finished"], "description": "Current status of the room" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "When the room was created" }
+      },
+      "required": ["id", "name", "hostId", "status"]
+    },
+    "Game": {
+      "title": "Game",
+      "description": "A specific game instance",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Unique identifier for the game" },
+        "roomId": { "type": "string", "description": "ID of the room this game belongs to" },
+        "state": { "type": "object", "description": "Current state of the game" },
+        "winner": { "type": "string", "description": "UID of the winner" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "When the game started" }
+      },
+      "required": ["id", "roomId", "state"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "User profiles"
+    },
+    "/rooms/{roomId}": {
+      "schema": "Room",
+      "description": "Active game rooms"
+    },
+    "/games/{gameId}": {
+      "schema": "Game",
+      "description": "Game instances"
+    }
+  }
+}
